@@ -1,0 +1,311 @@
+-- [[ c00lkid REBORN FOR DELTA EXECUTOR ]] --
+-- Auto-handles Respawns | CoreGui Protected | Mobile Friendly
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Executor Safe UI Protection
+local UIProtection = gethui or function()
+    return game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Clear old versions if re-executed
+if UIProtection():FindFirstChild("c00lkid_Delta_Gui") then
+    UIProtection():FindFirstChild("c00lkid_Delta_Gui"):Destroy()
+end
+
+-- Create ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "c00lkid_Delta_Gui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = UIProtection()
+
+-- Global Test Configuration States
+local Config = {
+    Speed = 16,
+    Jump = 50,
+    Float = false,
+    Noclip = false,
+    GlitchEnv = false
+}
+
+-- Auto-apply physical configurations on respawn
+local function ApplyCharacterStats(character)
+    local humanoid = character:WaitForChild("Humanoid", 5)
+    if humanoid then
+        humanoid.WalkSpeed = Config.Speed
+        humanoid.JumpPower = Config.Jump
+        humanoid.UseJumpPower = true
+    end
+end
+
+LocalPlayer.CharacterAdded:Connect(ApplyCharacterStats)
+if LocalPlayer.Character then ApplyCharacterStats(LocalPlayer.Character) end
+
+-- Noclip Core Loop
+RunService.Stepped:Connect(function()
+    if Config.Noclip and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+-- Float/Anti-Gravity Management
+local floatForce = nil
+local function updateFloat()
+    if Config.Float and LocalPlayer.Character then
+        local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root and not floatForce then
+            floatForce = Instance.new("BodyForce")
+            floatForce.Name = "c00lkid_Float"
+            floatForce.Force = Vector3.new(0, workspace.Gravity * root:GetMass() * 0.98, 0)
+            floatForce.Parent = root
+        end
+    else
+        if floatForce then floatForce:Destroy() floatForce = nil end
+    end
+end
+
+task.spawn(function()
+    while task.wait(0.5) do
+        if Config.Float then updateFloat() end
+    end
+end)
+
+-- Main Structural Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 340, 0, 400)
+MainFrame.Position = UDim2.new(0.5, -170, 0.4, -200)
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 14)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(255, 0, 51)
+MainStroke.Thickness = 2
+MainStroke.Parent = MainFrame
+
+-- Title Banner
+local TitleBar = Instance.new("TextLabel")
+TitleBar.Size = UDim2.new(1, 0, 0, 45)
+TitleBar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+TitleBar.Text = "  c00lkid // delta_env"
+TitleBar.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleBar.Font = Enum.Font.Code
+TitleBar.TextSize = 16
+TitleBar.TextXAlignment = Enum.TextXAlignment.Left
+TitleBar.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 14)
+TitleCorner.Parent = TitleBar
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(1, -20, 0, 20)
+StatusLabel.Position = UDim2.new(0, 12, 0, 50)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "READY | ENVIRONMENT SIMULATOR ACTIVE"
+StatusLabel.TextColor3 = Color3.fromRGB(140, 140, 140)
+StatusLabel.Font = Enum.Font.Code
+StatusLabel.TextSize = 11
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+StatusLabel.Parent = MainFrame
+
+-- Container for buttons
+local Container = Instance.new("ScrollingFrame")
+Container.Size = UDim2.new(1, -20, 1, -85)
+Container.Position = UDim2.new(0, 10, 0, 75)
+Container.BackgroundTransparency = 1
+Container.CanvasSize = UDim2.new(0, 0, 0, 420)
+Container.ScrollBarThickness = 3
+Container.ScrollBarImageColor3 = Color3.fromRGB(255, 0, 51)
+Container.Parent = MainFrame
+
+local Layout = Instance.new("UIListLayout")
+Layout.Padding = UDim.new(0, 8)
+Layout.SortOrder = Enum.SortOrder.LayoutOrder
+Layout.Parent = Container
+
+-- Dynamic Button Generation Function
+local function addFeature(text, order, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(1, -6, 0, 42)
+    Btn.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+    Btn.Text = text
+    Btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    Btn.Font = Enum.Font.SourceSansBold
+    Btn.TextSize = 15
+    Btn.LayoutOrder = order
+    Btn.AutoButtonColor = false
+    Btn.Parent = Container
+
+    local BCorn = Instance.new("UICorner")
+    BCorn.CornerRadius = UDim.new(0, 8)
+    BCorn.Parent = Btn
+
+    local BStroke = Instance.new("UIStroke")
+    BStroke.Color = Color3.fromRGB(35, 35, 35)
+    BStroke.Thickness = 1
+    BStroke.Parent = Btn
+
+    Btn.MouseEnter:Connect(function()
+        TweenService:Create(Btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 30)}):Play()
+        TweenService:Create(BStroke, TweenInfo.new(0.2), {Color3 = Color3.fromRGB(255, 0, 51)}):Play()
+    end)
+    Btn.MouseLeave:Connect(function()
+        TweenService:Create(Btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(22, 22, 22)}):Play()
+        TweenService:Create(BStroke, TweenInfo.new(0.2), {Color3 = Color3.fromRGB(35, 35, 35)}):Play()
+    end)
+    Btn.MouseButton1Click:Connect(callback)
+end
+
+-- [[ FEATURES INTERFACE ]] --
+
+addFeature("⚡ Toggle Hyper Speed (150)", 1, function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildOfClass("Humanoid") then
+        Config.Speed = (Config.Speed == 16) and 150 or 16
+        char:FindFirstChildOfClass("Humanoid").WalkSpeed = Config.Speed
+        StatusLabel.Text = "SPEED CHANGED TO: " .. Config.Speed
+    end
+end)
+
+addFeature("🦘 Toggle Super Jump (200)", 2, function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildOfClass("Humanoid") then
+        Config.Jump = (Config.Jump == 50) and 200 or 50
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        hum.UseJumpPower = true
+        hum.JumpPower = Config.Jump
+        StatusLabel.Text = "JUMP CHANGED TO: " .. Config.Jump
+    end
+end)
+
+addFeature("☁️ Toggle Anti-Gravity Float", 3, function()
+    Config.Float = not Config.Float
+    updateFloat()
+    StatusLabel.Text = "ANTI-GRAVITY FLOAT: " .. (Config.Float and "ON" or "OFF")
+end)
+
+addFeature("👻 Toggle Phase Shift (Noclip)", 4, function()
+    Config.Noclip = not Config.Noclip
+    StatusLabel.Text = "PHASE SHIFT NOCLIP: " .. (Config.Noclip and "ON" or "OFF")
+end)
+
+local origAmbient, origColor = Lighting.Ambient, Lighting.ColorShift_Top
+addFeature("🔴 Glitch Environment (c00lkid Red)", 5, function()
+    Config.GlitchEnv = not Config.GlitchEnv
+    if Config.GlitchEnv then
+        TweenService:Create(Lighting, TweenInfo.new(0.8), {Ambient = Color3.fromRGB(255, 0, 0), ColorShift_Top = Color3.fromRGB(0, 0, 0), ClockTime = 0}):Play()
+        StatusLabel.Text = "ENVIRONMENT STATE: GLITCHED"
+    else
+        TweenService:Create(Lighting, TweenInfo.new(0.8), {Ambient = origAmbient, ColorShift_Top = origColor, ClockTime = 14}):Play()
+        StatusLabel.Text = "ENVIRONMENT STATE: NORMAL"
+    end
+end)
+
+addFeature("💀 Instant Respawn", 6, function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildOfClass("Humanoid") then
+        char:FindFirstChildOfClass("Humanoid").Health = 0
+    end
+end)
+
+-- [[ MOBILE TOGGLE FLOATING WIDGET ]] --
+local ToggleWidget = Instance.new("TextButton")
+ToggleWidget.Name = "DeltaToggle"
+ToggleWidget.Size = UDim2.new(0, 55, 0, 55)
+ToggleWidget.Position = UDim2.new(0.05, 0, 0.2, 0)
+ToggleWidget.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+ToggleWidget.Text = "c00l"
+ToggleWidget.TextColor3 = Color3.fromRGB(255, 0, 51)
+ToggleWidget.Font = Enum.Font.Code
+ToggleWidget.TextSize = 16
+ToggleWidget.Parent = ScreenGui
+
+local WidgetCorner = Instance.new("UICorner")
+WidgetCorner.CornerRadius = UDim.new(1, 0) -- Circle
+WidgetCorner.Parent = ToggleWidget
+
+local WidgetStroke = Instance.new("UIStroke")
+WidgetStroke.Color = Color3.fromRGB(255, 0, 51)
+WidgetStroke.Thickness = 2
+WidgetStroke.Parent = ToggleWidget
+
+-- Dragging logic for Mobile Widget
+local widgetDragging, widgetStart, widgetPos
+ToggleWidget.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        widgetDragging = true
+        widgetStart = input.Position
+        widgetPos = ToggleWidget.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then widgetDragging = false end
+        end)
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if widgetDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - widgetStart
+        ToggleWidget.Position = UDim2.new(widgetPos.X.Scale, widgetPos.X.Offset + delta.X, widgetPos.Y.Scale, widgetPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Frame Dragging (Main UI)
+local mainDragging, mainStart, mainPos
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.Position.Y - MainFrame.AbsolutePosition.Y < 45 then -- Only drag via TitleBar boundary
+            mainDragging = true
+            mainStart = input.Position
+            mainPos = MainFrame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then mainDragging = false end
+            end)
+        end
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if mainDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - mainStart
+        MainFrame.Position = UDim2.new(mainPos.X.Scale, mainPos.X.Offset + delta.X, mainPos.Y.Scale, mainPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Smooth Menu Toggle Logic (Clicking Widget or pressing Keyboard 'C')
+local guiVisible = true
+local function toggleGui()
+    guiVisible = not guiVisible
+    if guiVisible then
+        MainFrame.Visible = true
+        TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, 340, 0, 400)}):Play()
+    else
+        local tween = TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 340, 0, 0)})
+        tween:Play()
+        tween.Completed:Connect(function()
+            if not guiVisible then MainFrame.Visible = false end
+        end)
+    end
+end
+
+ToggleWidget.MouseButton1Click:Connect(toggleGui)
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.C then toggleGui() end
+end)
+
+-- Execution Entry Animation
+MainFrame.Size = UDim2.new(0, 340, 0, 0)
+TweenService:Create(MainFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 340, 0, 400)}):Play()
